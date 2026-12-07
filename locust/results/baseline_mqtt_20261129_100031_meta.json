@@ -1,0 +1,9 @@
+{
+  "pipeline": "mqtt_nodered_batch",
+  "run_tag": "baseline_mqtt_20261129_100031",
+  "m_tx": 1805,
+  "tx_failures": 0,
+  "first_tx_s": 1795921421.5380056,
+  "last_tx_s": 1795921601.5341623,
+  "delta_t_total_s": 179.996157
+}

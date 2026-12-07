@@ -1,0 +1,66 @@
+# =============================================================================
+# Secrets, Environment & Credentials
+# =============================================================================
+.env
+.env.*
+!.env.example
+**/secrets.h
+flows_cred.json
+**/flows_cred.json
+*.key
+*.pem
+pwfile
+**/pwfile
+
+# =============================================================================
+# PlatformIO / ESP32 Build Artifacts & IDE Files
+# =============================================================================
+.pio/
+.cache/
+compile_commands.json
+.vscode/
+*.code-workspace
+*.idx
+*.bin
+*.elf
+*.o
+
+# =============================================================================
+# PHP / Laravel / Node Dependencies & Runtime State
+# =============================================================================
+vendor/
+node_modules/
+.phpunit.result.cache
+laravel/database/*.sqlite
+laravel/bootstrap/cache/*.php
+laravel/storage/logs/*.log
+laravel/storage/framework/*/*
+!laravel/storage/framework/*/.gitignore
+!laravel/storage/framework/cache/data/
+laravel/storage/framework/cache/data/*
+!laravel/storage/framework/cache/data/.gitignore
+
+# =============================================================================
+# Python Virtual Environments & Bytecode
+# =============================================================================
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# =============================================================================
+# KiCad Temporary, Lock & Backup Files
+# =============================================================================
+**/#auto_saved_files#
+**/#auto_saved_files#/
+**/*.lck
+**/*-backups/
+*.kicad_prl
+
+# =============================================================================
+# OS Metadata, Zone Identifiers & Archives
+# =============================================================================
+.DS_Store
+Thumbs.db
+*:Zone.Identifier
+*.zip

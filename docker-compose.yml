@@ -1,0 +1,190 @@
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2.0
+    container_name: hydro_mosquitto
+    restart: unless-stopped
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
+    ports:
+      - "1883:1883"
+      - "9001:9001"
+    environment:
+      TZ: ${APP_TIMEZONE:-Asia/Jakarta}
+    volumes:
+      - ./docker/mosquitto/config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - mosquitto_data:/mosquitto/data
+      - mosquitto_log:/mosquitto/log
+    healthcheck:
+      test: ["CMD-SHELL", "mosquitto_sub -t '$$SYS/#' -C 1 -i healthcheck -W 3 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+    networks:
+      - hydro_net
+
+  nodered:
+    image: nodered/node-red:4.0
+    container_name: hydro_nodered
+    restart: unless-stopped
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
+    ports:
+      - "1880:1880"
+    environment:
+      TZ: ${APP_TIMEZONE:-Asia/Jakarta}
+      LARAVEL_API_URL: http://nginx/api
+      MQTT_BROKER_HOST: mosquitto
+      MQTT_BROKER_PORT: 1883
+    volumes:
+      - nodered_data:/data
+    depends_on:
+      mosquitto:
+        condition: service_healthy
+      nginx:
+        condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:1880').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    networks:
+      - hydro_net
+
+  mysql:
+    image: mysql:8.0
+    container_name: hydro_mysql
+    restart: unless-stopped
+    ports:
+      - "3306:3306"
+    command:
+      - --default-authentication-plugin=mysql_native_password
+      - --max_connections=350
+      - --innodb_buffer_pool_size=512M
+      - --innodb_flush_log_at_trx_commit=1
+    environment:
+      TZ: ${APP_TIMEZONE:-Asia/Jakarta}
+      MYSQL_DATABASE: ${DB_DATABASE:-hydroponics}
+      MYSQL_USER: ${DB_USERNAME:-hydro_user}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-change_me_db_password}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-change_me_root_password}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+    networks:
+      - hydro_net
+
+  laravel_app:
+    build:
+      context: ./docker/laravel
+      dockerfile: Dockerfile
+    container_name: hydro_laravel_app
+    restart: unless-stopped
+    environment:
+      TZ: ${APP_TIMEZONE:-Asia/Jakarta}
+      APP_TIMEZONE: ${APP_TIMEZONE:-Asia/Jakarta}
+      DB_CONNECTION: mysql
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_DATABASE: ${DB_DATABASE:-hydroponics}
+      DB_USERNAME: ${DB_USERNAME:-hydro_user}
+      DB_PASSWORD: ${DB_PASSWORD:-change_me_db_password}
+      NODERED_WEBHOOK_URL: http://nodered:1880/downlink
+    volumes:
+      - ./laravel:/var/www/html
+      - ./docker/laravel/www.conf:/usr/local/etc/php-fpm.d/zz-hydro.conf:ro
+    depends_on:
+      mysql:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 9000 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+    networks:
+      - hydro_net
+
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: hydro_nginx
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    environment:
+      TZ: ${APP_TIMEZONE:-Asia/Jakarta}
+    volumes:
+      - ./laravel:/var/www/html:ro
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - laravel_app
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:80/up || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - hydro_net
+
+  locust:
+    build:
+      context: ./locust
+      dockerfile: Dockerfile
+    container_name: hydro_locust
+    profiles: ["benchmark"]
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
+    ports:
+      - "8089:8089"
+    environment:
+      TZ: ${APP_TIMEZONE:-Asia/Jakarta}
+      TARGET_HTTP_HOST: http://nginx
+      MQTT_BROKER_HOST: mosquitto
+      MQTT_BROKER_PORT: 1883
+    volumes:
+      - ./locust:/mnt/locust
+    command: -f /mnt/locust/locustfile_http.py --host http://nginx
+    depends_on:
+      - mosquitto
+      - nginx
+    networks:
+      - hydro_net
+
+  phpmyadmin:
+    image: phpmyadmin:5.2
+    container_name: hydro_pma
+    profiles: ["tools"]
+    restart: unless-stopped
+    ports:
+      - "8081:80"
+    environment:
+      TZ: ${APP_TIMEZONE:-Asia/Jakarta}
+      PMA_HOST: mysql
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - hydro_net
+
+networks:
+  hydro_net:
+    driver: bridge
+
+volumes:
+  mosquitto_data:
+  mosquitto_log:
+  nodered_data:
+  mysql_data:

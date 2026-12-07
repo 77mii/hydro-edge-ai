@@ -1,0 +1,399 @@
+[
+    {
+        "id": "hydro_bridge_tab",
+        "type": "tab",
+        "label": "Hydro-Edge-AI Bidirectional Bridge",
+        "disabled": false,
+        "info": "Stateless MQTT 5.0 <-> Laravel 11 REST protocol translator (zero business/threshold/alert logic)."
+    },
+    {
+        "id": "hydro_mosquitto_broker",
+        "type": "mqtt-broker",
+        "name": "Mosquitto 2.0 (MQTT 5.0)",
+        "broker": "mosquitto",
+        "port": "1883",
+        "clientid": "hydro_nodered_bridge",
+        "autoConnect": true,
+        "usetls": false,
+        "protocolVersion": 5,
+        "keepalive": "60",
+        "cleansession": true,
+        "autoUnsubscribe": true,
+        "birthTopic": "",
+        "birthQos": "0",
+        "birthRetain": "false",
+        "birthPayload": "",
+        "birthMsg": {},
+        "closeTopic": "",
+        "closeQos": "0",
+        "closeRetain": "false",
+        "closePayload": "",
+        "closeMsg": {},
+        "willTopic": "",
+        "willQos": "0",
+        "willRetain": "false",
+        "willPayload": "",
+        "willMsg": {},
+        "userProps": "",
+        "sessionExpiry": ""
+    },
+    {
+        "id": "flow1_mqtt_in_telemetry",
+        "type": "mqtt in",
+        "z": "hydro_bridge_tab",
+        "name": "MQTT In: Telemetry (QoS 0)",
+        "topic": "hydro/+/up/telemetry",
+        "qos": "0",
+        "datatype": "json",
+        "broker": "hydro_mosquitto_broker",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 180,
+        "y": 120,
+        "wires": [
+            [
+                "flow1_stamp_tin"
+            ]
+        ]
+    },
+    {
+        "id": "flow1_stamp_tin",
+        "type": "function",
+        "z": "hydro_bridge_tab",
+        "name": "Stamp T_in",
+        "func": "if (typeof msg.payload !== 'object' || msg.payload === null) {\n    return null;\n}\nif (!msg.payload.node_id && msg.topic) {\n    const parts = msg.topic.split('/');\n    if (parts.length >= 2) {\n        msg.payload.node_id = parts[1];\n    }\n}\nmsg.payload._t_in = Date.now();\ndelete msg.parts;\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 410,
+        "y": 120,
+        "wires": [
+            [
+                "flow1_microbatch_join"
+            ]
+        ]
+    },
+    {
+        "id": "flow1_microbatch_join",
+        "type": "join",
+        "z": "hydro_bridge_tab",
+        "name": "Micro-Batch (20 msgs or 1s)",
+        "mode": "custom",
+        "build": "array",
+        "property": "payload",
+        "propertyType": "msg",
+        "key": "topic",
+        "joiner": "\\n",
+        "joinerType": "str",
+        "accumulate": false,
+        "useparts": false,
+        "count": "20",
+        "reduceRight": false,
+        "reduceExp": "",
+        "reduceInit": "",
+        "reduceInitType": "",
+        "reduceFixup": "",
+        "timeout": "1",
+        "x": 650,
+        "y": 120,
+        "wires": [
+            [
+                "flow1_stamp_tout"
+            ]
+        ]
+    },
+    {
+        "id": "flow1_stamp_tout",
+        "type": "function",
+        "z": "hydro_bridge_tab",
+        "name": "Stamp T_out & Compute DeltaT_node",
+        "func": "if (!Array.isArray(msg.payload) || msg.payload.length === 0) {\n    return null;\n}\nconst tOut = Date.now();\nfor (let i = 0; i < msg.payload.length; i++) {\n    const item = msg.payload[i];\n    if (item && typeof item === 'object') {\n        const tIn = typeof item._t_in === 'number' ? item._t_in : tOut;\n        item.nodered_delay_ms = Math.max(0, tOut - tIn);\n        delete item._t_in;\n    }\n}\nmsg.headers = {\n    'Content-Type': 'application/json',\n    'Accept': 'application/json'\n};\nmsg.requestTimeout = 15000;\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 930,
+        "y": 120,
+        "wires": [
+            [
+                "flow1_http_batch"
+            ]
+        ]
+    },
+    {
+        "id": "flow1_http_batch",
+        "type": "http request",
+        "z": "hydro_bridge_tab",
+        "name": "POST /api/v1/ingest/batch",
+        "method": "POST",
+        "ret": "obj",
+        "paytoqs": "ignore",
+        "url": "http://nginx/api/v1/ingest/batch",
+        "tls": "",
+        "persist": true,
+        "proxy": "",
+        "insecureHTTPParser": false,
+        "authType": "",
+        "senderr": true,
+        "headers": [],
+        "x": 1220,
+        "y": 120,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "flow2_mqtt_in_actuation",
+        "type": "mqtt in",
+        "z": "hydro_bridge_tab",
+        "name": "MQTT In: Actuation (QoS 1)",
+        "topic": "hydro/+/up/actuation",
+        "qos": "1",
+        "datatype": "json",
+        "broker": "hydro_mosquitto_broker",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 180,
+        "y": 240,
+        "wires": [
+            [
+                "flow2_prep_actuation"
+            ]
+        ]
+    },
+    {
+        "id": "flow2_prep_actuation",
+        "type": "function",
+        "z": "hydro_bridge_tab",
+        "name": "Prepare Actuation REST",
+        "func": "if (typeof msg.payload !== 'object' || msg.payload === null) {\n    return null;\n}\nif (!msg.payload.node_id && msg.topic) {\n    const parts = msg.topic.split('/');\n    if (parts.length >= 2) {\n        msg.payload.node_id = parts[1];\n    }\n}\nmsg.headers = {\n    'Content-Type': 'application/json',\n    'Accept': 'application/json'\n};\nmsg.requestTimeout = 15000;\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 450,
+        "y": 240,
+        "wires": [
+            [
+                "flow2_http_actuation"
+            ]
+        ]
+    },
+    {
+        "id": "flow2_http_actuation",
+        "type": "http request",
+        "z": "hydro_bridge_tab",
+        "name": "POST /api/v1/ingest/actuation",
+        "method": "POST",
+        "ret": "obj",
+        "paytoqs": "ignore",
+        "url": "http://nginx/api/v1/ingest/actuation",
+        "tls": "",
+        "persist": true,
+        "proxy": "",
+        "insecureHTTPParser": false,
+        "authType": "",
+        "senderr": true,
+        "headers": [],
+        "x": 740,
+        "y": 240,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "flow2_mqtt_in_status",
+        "type": "mqtt in",
+        "z": "hydro_bridge_tab",
+        "name": "MQTT In: Status (QoS 1)",
+        "topic": "hydro/+/up/status",
+        "qos": "1",
+        "datatype": "json",
+        "broker": "hydro_mosquitto_broker",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 170,
+        "y": 320,
+        "wires": [
+            [
+                "flow2_prep_status"
+            ]
+        ]
+    },
+    {
+        "id": "flow2_prep_status",
+        "type": "function",
+        "z": "hydro_bridge_tab",
+        "name": "Prepare Status REST",
+        "func": "if (typeof msg.payload !== 'object' || msg.payload === null) {\n    return null;\n}\nif (!msg.payload.node_id && msg.topic) {\n    const parts = msg.topic.split('/');\n    if (parts.length >= 2) {\n        msg.payload.node_id = parts[1];\n    }\n}\nmsg.headers = {\n    'Content-Type': 'application/json',\n    'Accept': 'application/json'\n};\nmsg.requestTimeout = 15000;\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 440,
+        "y": 320,
+        "wires": [
+            [
+                "flow2_http_status"
+            ]
+        ]
+    },
+    {
+        "id": "flow2_http_status",
+        "type": "http request",
+        "z": "hydro_bridge_tab",
+        "name": "POST /api/v1/ingest/status",
+        "method": "POST",
+        "ret": "obj",
+        "paytoqs": "ignore",
+        "url": "http://nginx/api/v1/ingest/status",
+        "tls": "",
+        "persist": true,
+        "proxy": "",
+        "insecureHTTPParser": false,
+        "authType": "",
+        "senderr": true,
+        "headers": [],
+        "x": 730,
+        "y": 320,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "flow3_http_in_downlink",
+        "type": "http in",
+        "z": "hydro_bridge_tab",
+        "name": "HTTP In: POST /downlink",
+        "url": "/downlink",
+        "method": "post",
+        "upload": false,
+        "swaggerDoc": "",
+        "x": 180,
+        "y": 440,
+        "wires": [
+            [
+                "flow3_validate_downlink"
+            ]
+        ]
+    },
+    {
+        "id": "flow3_validate_downlink",
+        "type": "function",
+        "z": "hydro_bridge_tab",
+        "name": "Validate & Route Downlink QoS 1",
+        "func": "const body = (typeof msg.payload === 'object' && msg.payload !== null) ? msg.payload : {};\nconst allowed = ['thresholds', 'schedule', 'mode', 'override'];\nconst nodeId = typeof body.node_id === 'string' ? body.node_id.trim() : '';\nconst channel = typeof body.channel === 'string' ? body.channel.trim() : '';\nif (!nodeId || !allowed.includes(channel)) {\n    msg.statusCode = 422;\n    msg.headers = { 'Content-Type': 'application/json' };\n    msg.payload = {\n        status: 'error',\n        message: 'Invalid node_id or downlink channel.'\n    };\n    return [null, msg];\n}\nconst topic = `hydro/${nodeId}/down/${channel}`;\nconst mqttMsg = {\n    topic: topic,\n    qos: 1,\n    retain: false,\n    payload: JSON.stringify(body.payload !== undefined ? body.payload : {})\n};\nmsg.statusCode = 200;\nmsg.headers = { 'Content-Type': 'application/json' };\nmsg.payload = {\n    status: 'published',\n    topic: topic,\n    ts_ms: Date.now()\n};\nreturn [mqttMsg, msg];",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 460,
+        "y": 440,
+        "wires": [
+            [
+                "flow3_mqtt_out_downlink"
+            ],
+            [
+                "flow3_http_response"
+            ]
+        ]
+    },
+    {
+        "id": "flow3_mqtt_out_downlink",
+        "type": "mqtt out",
+        "z": "hydro_bridge_tab",
+        "name": "MQTT Out: Downlink (QoS 1)",
+        "topic": "",
+        "qos": "1",
+        "retain": "false",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "hydro_mosquitto_broker",
+        "x": 760,
+        "y": 410,
+        "wires": []
+    },
+    {
+        "id": "flow3_http_response",
+        "type": "http response",
+        "z": "hydro_bridge_tab",
+        "name": "HTTP Response",
+        "statusCode": "",
+        "headers": {},
+        "x": 730,
+        "y": 480,
+        "wires": []
+    },
+    {
+        "id": "bridge_catch_all",
+        "type": "catch",
+        "z": "hydro_bridge_tab",
+        "name": "Catch Bridge Errors",
+        "scope": null,
+        "uncaught": false,
+        "x": 180,
+        "y": 560,
+        "wires": [
+            [
+                "bridge_error_counter"
+            ]
+        ]
+    },
+    {
+        "id": "bridge_error_counter",
+        "type": "function",
+        "z": "hydro_bridge_tab",
+        "name": "Count Bridge Errors",
+        "func": "const count = (flow.get('bridge_error_count') || 0) + 1;\nflow.set('bridge_error_count', count);\nnode.status({ fill: 'red', shape: 'dot', text: `errors: ${count}` });\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 430,
+        "y": 560,
+        "wires": [
+            [
+                "bridge_error_debug"
+            ]
+        ]
+    },
+    {
+        "id": "bridge_error_debug",
+        "type": "debug",
+        "z": "hydro_bridge_tab",
+        "name": "Bridge Error Debug",
+        "active": true,
+        "tosidebar": true,
+        "console": true,
+        "tostatus": false,
+        "complete": "error",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 690,
+        "y": 560,
+        "wires": []
+    }
+]

@@ -1,0 +1,9 @@
+{
+  "pipeline": "http_direct",
+  "run_tag": "stress500_http_20261129_101707",
+  "m_tx": 145897,
+  "tx_failures": 9648,
+  "first_tx_s": 1795922228.2885787,
+  "last_tx_s": 1795922529.3338134,
+  "delta_t_total_s": 301.045235
+}

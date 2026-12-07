@@ -1,0 +1,11 @@
+{
+  "pipeline": "mqtt_nodered_batch",
+  "run_tag": "stress500_mqtt_20261129_113910",
+  "pid": 10,
+  "worker_index": 3,
+  "m_tx": 36570,
+  "tx_failures": 0,
+  "first_tx_s": 1795927153.3963134,
+  "last_tx_s": 1795927454.4079442,
+  "delta_t_total_s": 301.011631
+}

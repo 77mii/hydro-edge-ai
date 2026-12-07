@@ -1,0 +1,2 @@
+run_tag,pipeline,m_tx,m_rx_sensor,m_rx_actuation,delta_t_total_s,l_mean_ms,l_p50_ms,l_p95_ms,l_p99_ms,l_max_ms,packet_loss_pct,throughput_msg_s,nodered_delay_mean_ms,nodered_delay_p95_ms,nodered_delay_p99_ms
+stress500_mqtt_20261129_114828,mqtt_nodered_batch,146250,146250,146250,301.157,32.978,11.0,148.0,845.0,1145.0,0.0,485.628,23.591,15.0,837.0

@@ -1,0 +1,10 @@
+{
+  "pipeline": "mqtt_nodered_batch",
+  "run_tag": "stress500_mqtt_20261129_113910",
+  "worker_count": 4,
+  "m_tx": 146250,
+  "tx_failures": 0,
+  "first_tx_s": 1795927153.3960724,
+  "last_tx_s": 1795927454.4104233,
+  "delta_t_total_s": 301.014351
+}

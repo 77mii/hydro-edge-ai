@@ -1,0 +1,2 @@
+run_tag,pipeline,m_tx,m_rx_sensor,m_rx_actuation,delta_t_total_s,l_mean_ms,l_p50_ms,l_p95_ms,l_p99_ms,l_max_ms,packet_loss_pct,throughput_msg_s,nodered_delay_mean_ms,nodered_delay_p95_ms,nodered_delay_p99_ms
+baseline_mqtt_20261129_100031,mqtt_nodered_batch,1805,1805,1805,179.996,710.033,1007.0,1011.0,1119.0,1121.0,0.0,10.028,702.213,1002.0,1107.96

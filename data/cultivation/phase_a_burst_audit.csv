@@ -1,0 +1,3 @@
+Sensor,Samples (n),Mean Raw,Mean Filt,Mean Bias,SD Raw,SD Filt,SD Reduction,P2P Raw -> Filt,Spikes (>2σ) Suppressed,NaNs,Rubric Verdict
+PH-4502C (pH),100,6.0492,6.0537,0.0045 pH,0.0585,0.0175,70.0%,0.3960 -> 0.0850 (4.7x),7/8,0,PASS
+SEN0244 (TDS),100,709.62,709.83,0.22 ppm,8.58,2.57,70.1%,58.59 -> 11.65 (5.0x),6/8,0,PASS

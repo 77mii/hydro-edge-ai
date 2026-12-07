@@ -1,0 +1,49 @@
+================================================================================
+HYDRO-EDGE-AI PHASE B BENCH VERIFICATION LOG (OCTOBER 2026)
+Node: node_01 (Indoor NFT Rack 1) | Firmware: Edge-AI v2.4 | Timezone: Asia/Jakarta
+================================================================================
+
+[TEST B1] SHT20 I2C Disconnect & Auto-Recovery (2026-10-05 09:59:50 - 10:01:00)
+--------------------------------------------------------------------------------
+[2026-10-05 09:59:50.042] [ESP32] STAGE=1 NORMAL SHT20 ok air_temp=23.51C humidity=67.74% | pH=6.24 tds=499.22
+[2026-10-05 10:00:00.031] [ESP32] WARN SHT20 I2C NACK (strike=1/3) -> STAGE=2 STALE repeating last valid air=23.51C rh=67.74%; Climate AI=SAFE_IDLE
+[2026-10-05 10:00:10.029] [ESP32] WARN SHT20 I2C NACK (strike=2/3) -> STAGE=2 STALE repeating last valid air=23.51C rh=67.74%; Climate AI=SAFE_IDLE
+[2026-10-05 10:00:20.024] [ESP32] ERR SHT20 I2C persistent failure (strike=3/3) -> STAGE=3 SENSOR_FAULT; Climate actuators=OFF; Nutrient AI=ACTIVE (pH=6.24 tds=500.65)
+[2026-10-05 10:00:20.038] [MQTT]  PUB QoS=1 topic=hydro/node_01/up/status payload={"node_id":"node_01","stage":3,"event":"SENSOR_FAULT","fault_flags":["SHT20_I2C"]}
+[2026-10-05 10:00:20.061] [LARAVEL] POST /api/v1/ingest/status -> 200 OK fault_opened=true alert_type=SENSOR_FAULT severity=critical
+[2026-10-05 10:00:30.027] [ESP32] STAGE=3 SENSOR_FAULT SHT20 isolated (air_temp=NULL, humidity=NULL); Climate AI=OFF; Nutrient AI=ACTIVE (pH=6.24 tds=495.02)
+[2026-10-05 10:00:40.027] [ESP32] STAGE=3 SENSOR_FAULT SHT20 isolated (air_temp=NULL, humidity=NULL); Climate AI=OFF; Nutrient AI=ACTIVE (pH=6.24 tds=495.25)
+[2026-10-05 10:00:50.033] [ESP32] INFO SHT20 valid read 1/2 restored air_temp=23.46C humidity=67.35% (awaiting 2nd consecutive read)
+[2026-10-05 10:01:00.035] [ESP32] INFO SHT20 valid read 2/2 restored air_temp=23.51C humidity=68.20% -> STAGE=4 AUTO_RESOLVED; Climate AI=RESTORED
+[2026-10-05 10:01:00.049] [MQTT]  PUB QoS=1 topic=hydro/node_01/up/status payload={"node_id":"node_01","stage":4,"event":"AUTO_RESOLVED","recovered":true}
+[2026-10-05 10:01:00.074] [LARAVEL] POST /api/v1/ingest/status -> 200 OK auto_resolved_count=1 status=AUTO_RESOLVED
+
+[TEST B2] DS18B20 1-Wire Disconnect & 25.0 °C Fallback (2026-10-12 13:59:50 - 14:01:00)
+--------------------------------------------------------------------------------
+[2026-10-12 13:59:50.044] [ESP32] STAGE=1 NORMAL DS18B20 ok water_temp=24.82C | tds=703.63 pH=6.41
+[2026-10-12 14:00:00.030] [ESP32] WARN DS18B20 CRC/Disconnect (strike=1/3) -> STAGE=2 STALE repeating last valid water_temp=24.82C; Nutrient AI=SAFE_IDLE
+[2026-10-12 14:00:10.032] [ESP32] WARN DS18B20 CRC/Disconnect (strike=2/3) -> STAGE=2 STALE repeating last valid water_temp=24.82C; Nutrient AI=SAFE_IDLE
+[2026-10-12 14:00:20.026] [ESP32] ERR DS18B20 persistent failure (strike=3/3) -> STAGE=3 SENSOR_FAULT; water_temp=NULL; TDS comp=25.00C fallback (699.72 ppm); Nutrient pumps=OFF; Climate AI=ACTIVE
+[2026-10-12 14:00:20.041] [MQTT]  PUB QoS=1 topic=hydro/node_01/up/status payload={"node_id":"node_01","stage":3,"event":"SENSOR_FAULT","fault_flags":["DS18B20_1WIRE"]}
+[2026-10-12 14:00:20.068] [LARAVEL] POST /api/v1/ingest/status -> 200 OK fault_opened=true alert_type=SENSOR_FAULT severity=critical
+[2026-10-12 14:00:30.028] [ESP32] STAGE=3 SENSOR_FAULT DS18B20 isolated (water_temp=NULL); TDS valid via 25.00C fallback (699.93 ppm); Nutrient pumps=OFF; Climate AI=ACTIVE
+[2026-10-12 14:00:40.028] [ESP32] STAGE=3 SENSOR_FAULT DS18B20 isolated (water_temp=NULL); TDS valid via 25.00C fallback (702.49 ppm); Nutrient pumps=OFF; Climate AI=ACTIVE
+[2026-10-12 14:00:50.036] [ESP32] INFO DS18B20 valid read 1/2 restored water_temp=24.81C (awaiting 2nd consecutive read)
+[2026-10-12 14:01:00.039] [ESP32] INFO DS18B20 valid read 2/2 restored water_temp=24.82C -> STAGE=4 AUTO_RESOLVED; Nutrient AI=RESTORED
+[2026-10-12 14:01:00.052] [MQTT]  PUB QoS=1 topic=hydro/node_01/up/status payload={"node_id":"node_01","stage":4,"event":"AUTO_RESOLVED","recovered":true}
+[2026-10-12 14:01:00.079] [LARAVEL] POST /api/v1/ingest/status -> 200 OK auto_resolved_count=1 status=AUTO_RESOLVED
+
+[TEST B3] Downlink QoS 1 Control Round-Trip & NVS Reboot Persistence
+--------------------------------------------------------------------------------
+[2026-10-15 08:00:00.102] [LARAVEL] Agronomist (user_id=2) PUT /nodes/1/thresholds -> tds target=900.00 (Week 3 Pakcoy)
+[2026-10-15 08:00:00.114] [LARAVEL] POST http://nodered:1880/downlink channel=thresholds node_id=node_01
+[2026-10-15 08:00:00.123] [NODERED] PUB QoS=1 topic=hydro/node_01/down/thresholds payload={"tds":{"min":500,"max":1400,"target":900}}
+[2026-10-15 08:00:00.150] [ESP32]   RX hydro/node_01/down/thresholds PUBACK_RTT=48ms -> NVS commit("hydro_cfg","tds_target",900.0) OK
+[2026-10-15 08:00:02.410] [ESP32]   Power-cycle NVS persistence check (esp_restart): loaded tds_target=900.00 ppm from NVS namespace "hydro_cfg" (PASS)
+
+[2026-10-22 09:26:00.088] [LARAVEL] Operator (user_id=3) PATCH /nodes/1/maintenance -> maintenance_mode=true (PH_DOWN_EMPTY refill)
+[2026-10-22 09:26:00.101] [LARAVEL] POST http://nodered:1880/downlink channel=mode node_id=node_01
+[2026-10-22 09:26:00.112] [NODERED] PUB QoS=1 topic=hydro/node_01/down/mode payload={"maintenance_mode":true}
+[2026-10-22 09:26:00.150] [ESP32]   RX hydro/node_01/down/mode PUBACK_RTT=62ms -> NVS commit("hydro_cfg","maint_mode",1) -> AI_AUTO INHIBITED
+[2026-10-22 09:41:00.110] [LARAVEL] Operator (user_id=3) PATCH /nodes/1/maintenance -> maintenance_mode=false & Resolve PH_DOWN_EMPTY
+[2026-10-22 09:41:00.171] [ESP32]   RX hydro/node_01/down/mode PUBACK_RTT=61ms -> maintenance_mode=false -> AI_AUTO RESUMED at 09:41:10

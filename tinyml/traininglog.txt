@@ -1,0 +1,78 @@
+================ ClimateTree ================
+Total samples: 200
+Class counts:
+ label
+idle           73
+fan_needed     67
+mist_needed    60
+Name: count, dtype: int64
+
+5-Fold CV Macro-F1 by max_depth:
+  max_depth=2: 0.9788 +/- 0.0282
+  max_depth=3: 0.9788 +/- 0.0282
+  max_depth=4: 0.9788 +/- 0.0282
+  max_depth=5: 0.9788 +/- 0.0282
+  max_depth=6: 0.9788 +/- 0.0282
+
+Selected max_depth: 2 | Nodes: 7 | Leaves: 4
+Test Accuracy:    1.0000
+Test Macro-F1:    1.0000
+Test Weighted-F1: 1.0000
+
+Held-Out 30% Classification Report:
+              precision    recall  f1-score   support
+
+        idle     1.0000    1.0000    1.0000        22
+  fan_needed     1.0000    1.0000    1.0000        20
+ mist_needed     1.0000    1.0000    1.0000        18
+
+    accuracy                         1.0000        60
+   macro avg     1.0000    1.0000    1.0000        60
+weighted avg     1.0000    1.0000    1.0000        60
+
+Confusion Matrix:
+ [[22  0  0]
+ [ 0 20  0]
+ [ 0  0 18]]
+Exported C++ header: climate_model.h (1023 source bytes)
+
+================ NutrientTree ================
+Total samples: 200
+Class counts:
+ label
+idle                81
+dose_ab_mix         44
+dose_ph_down        40
+dose_fresh_water    35
+Name: count, dtype: int64
+
+5-Fold CV Macro-F1 by max_depth:
+  max_depth=2: 0.6757 +/- 0.0451
+  max_depth=3: 0.8716 +/- 0.0670
+  max_depth=4: 0.9729 +/- 0.0404
+  max_depth=5: 0.9729 +/- 0.0404
+  max_depth=6: 0.9729 +/- 0.0404
+
+Selected max_depth: 4 | Nodes: 11 | Leaves: 6
+Test Accuracy:    0.9833
+Test Macro-F1:    0.9830
+Test Weighted-F1: 0.9831
+
+Held-Out 30% Classification Report:
+                  precision    recall  f1-score   support
+
+            idle     0.9600    1.0000    0.9796        24
+     dose_ab_mix     1.0000    1.0000    1.0000        13
+    dose_ph_down     1.0000    1.0000    1.0000        12
+dose_fresh_water     1.0000    0.9091    0.9524        11
+
+        accuracy                         0.9833        60
+       macro avg     0.9900    0.9773    0.9830        60
+    weighted avg     0.9840    0.9833    0.9831        60
+
+Confusion Matrix:
+ [[24  0  0  0]
+ [ 0 13  0  0]
+ [ 0  0 12  0]
+ [ 1  0  0 10]]
+Exported C++ header: nutrient_model.h (1491 source bytes)

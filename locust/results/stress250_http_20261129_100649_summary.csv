@@ -1,0 +1,2 @@
+run_tag,pipeline,m_tx,m_rx_sensor,m_rx_actuation,delta_t_total_s,l_mean_ms,l_p50_ms,l_p95_ms,l_p99_ms,l_max_ms,packet_loss_pct,throughput_msg_s,nodered_delay_mean_ms,nodered_delay_p95_ms,nodered_delay_p99_ms
+stress250_http_20261129_100649,http_direct,74125,74125,74125,300.036,73.004,65.0,157.0,251.0,362.0,0.0,247.054,,,

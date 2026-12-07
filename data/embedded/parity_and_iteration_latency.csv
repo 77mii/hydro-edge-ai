@@ -1,0 +1,5 @@
+model,n_vectors,matched,mismatched,parity_pct,iterations,total_us,mean_us,min_us,max_us,sink
+
+ClimateTree,60,60,0,100.00,1000,851,0.8510,1,9,1
+
+NutrientTree,60,60,0,100.00,1000,850,0.8500,1,5,3
